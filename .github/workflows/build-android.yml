@@ -1,0 +1,106 @@
+# Compile l'application mobile en APK Android, directement sur GitHub.
+#
+# Le résultat se récupère dans l'onglet « Actions » du dépôt : ouvrir la
+# dernière exécution, puis télécharger le fichier joint « melc-express-apk ».
+#
+# Aucun service extérieur n'est utilisé : tout se passe sur les machines
+# fournies par GitHub.
+
+name: Build Android
+
+on:
+  # À chaque envoi de code sur la branche principale…
+  push:
+    branches: [main]
+  # …et à la demande, via le bouton « Run workflow » dans l'onglet Actions.
+  workflow_dispatch:
+
+# Un nouvel envoi rend le build précédent inutile : on l'annule plutôt que de
+# laisser deux compilations tourner pour rien (et attendre la mauvaise).
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Compiler l'APK
+    runs-on: ubuntu-latest
+
+    # Toutes les commandes s'exécutent dans le dossier de l'app mobile.
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          # Garde les paquets en cache d'une fois sur l'autre : builds plus rapides.
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Installer Java
+        # Nécessaire à Gradle, l'outil qui compile les applications Android.
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Préparer les outils Android
+        uses: android-actions/setup-android@v3
+        with:
+          # ⚠️ À préciser : par défaut, l'action demande aussi l'ancien paquet
+          # « tools », supprimé des outils Android récents (16.0) — le build
+          # échouait sur « Failed to find package 'tools' ». Gradle télécharge
+          # lui-même le reste (plateformes, outils de compilation).
+          packages: platform-tools
+
+      - name: Installer les dépendances
+        # « npm ci » installe exactement les versions du package-lock.json.
+        run: npm ci
+
+      - name: Vérifier les types TypeScript
+        # Arrête le build tôt si le code contient une erreur.
+        run: npx tsc --noEmit
+
+      - name: Générer le projet Android
+        # Crée le dossier « android/ » à partir de app.json. Ce dossier n'est
+        # pas versionné : il est reconstruit à chaque fois.
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Donner plus de mémoire à Gradle
+        # Le projet généré limite Gradle à 2 Go, dont 512 Mo de « Metaspace »
+        # (la mémoire où Java range le code de ses outils). Depuis l'ajout des
+        # animations et du clavier fluide, ça ne suffit plus : le build
+        # s'arrêtait sur « OutOfMemoryError: Metaspace ». Les machines de
+        # GitHub ont 16 Go, on en donne 6 à Gradle et 2 à Kotlin.
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' gradle.properties
+          # Le « \n » de tête : le fichier ne finit pas par un retour à la
+          # ligne, sans lui ces réglages se colleraient à la dernière ligne.
+          #
+          # « in-process » : le compilateur Kotlin travaille DANS Gradle (et
+          # profite donc de ses 6 Go) au lieu de tourner à part avec sa propre
+          # petite réserve. Les erreurs venaient de ce programme à part (le fil
+          # « RMI TCP Connection » qui le relie à Gradle).
+          printf '\nkotlin.compiler.execution.strategy=in-process\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g\n' >> gradle.properties
+          grep -E 'jvmargs|kotlin' gradle.properties
+        working-directory: mobile/android
+
+      - name: Compiler l'APK
+        # « release » et non « debug » : l'APK embarque le code JavaScript et
+        # fonctionne donc seul, sans serveur de développement.
+        run: ./gradlew assembleRelease --no-daemon
+        working-directory: mobile/android
+
+      - name: Joindre l'APK au résultat
+        uses: actions/upload-artifact@v4
+        with:
+          name: melc-express-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          # Au-delà, GitHub supprime le fichier automatiquement.
+          retention-days: 30

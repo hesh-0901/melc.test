@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <!--
+            ⚠️ Surtout PAS le diffuseur « null » proposé par défaut, ni « log ».
+
+            Leur méthode auth() est vide : ils répondent « autorisé » à
+            n'importe quelle demande d'écoute, quel que soit le demandeur. Les
+            tests qui vérifient qu'un livreur ne peut pas écouter les
+            conversations d'un collègue passeraient donc au vert sans rien
+            vérifier — le pire des cas, une barrière qu'on croit testée.
+
+            Avec « reverb », l'autorisation est réellement exécutée. Aucun
+            message ne part pour autant sur le réseau : MessagerieTest neutralise
+            l'événement de diffusion, et la signature d'une autorisation se
+            calcule sur place, sans contacter le serveur Reverb.
+
+            Les identifiants ci-dessous sont factices et n'ont pas à être vrais :
+            ils servent seulement à construire le client.
+        -->
+        <env name="BROADCAST_CONNECTION" value="reverb"/>
+        <env name="REVERB_APP_ID" value="000000"/>
+        <env name="REVERB_APP_KEY" value="cle-de-test"/>
+        <env name="REVERB_APP_SECRET" value="secret-de-test"/>
+        <env name="REVERB_HOST" value="localhost"/>
+        <env name="REVERB_PORT" value="8080"/>
+        <env name="REVERB_SCHEME" value="http"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!--
+            Les tests tournent sur PostgreSQL, comme la production, et non sur
+            le SQLite en mémoire proposé par défaut.
+
+            Deux raisons. Le code utilise du SQL propre à PostgreSQL — la
+            recherche de colis s'appuie sur « ilike », que SQLite ne connaît
+            pas : un test de la recherche échouerait pour une raison étrangère
+            au code testé. Et une base de test d'un autre moteur que la
+            production laisse passer les différences de comportement les plus
+            coûteuses (types, contraintes, tri), justement celles qu'on
+            aimerait attraper avant la mise en ligne.
+
+            La base « melc_db_test » est vidée et remigrée à chaque test par
+            RefreshDatabase : elle ne contient jamais rien qui mérite d'être
+            gardé, et n'est jamais celle de développement.
+        -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="5432"/>
+        <env name="DB_DATABASE" value="melc_db_test"/>
+        <env name="DB_USERNAME" value="melc"/>
+        <env name="DB_PASSWORD" value="melc_local"/>
+        <env name="DB_URL" value=""/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

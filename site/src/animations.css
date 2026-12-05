@@ -1,0 +1,94 @@
+/*
+  Animations du site, regroupées ici pour ne pas alourdir les pages.
+
+  Chaque classe `animer-*` s'applique directement dans le HTML. Le délai de
+  départ se règle au cas par cas avec la classe Tailwind [animation-delay:...].
+*/
+
+/* Apparition en montant légèrement — utilisée à l'ouverture de la page. */
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Léger va-et-vient vertical, pour les étiquettes posées sur la photo. */
+@keyframes flottement {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+/* Défilement horizontal continu du bandeau d'arguments. */
+@keyframes defilement {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Le colis qui parcourt la ligne entre la Chine et Lubumbashi. */
+@keyframes colis {
+  0% {
+    left: 0%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+/* Les pointillés de la ligne, qui avancent dans le sens du trajet. */
+@keyframes pointilles {
+  to {
+    background-position: -28px 0;
+  }
+}
+
+.animer-apparition {
+  animation: apparition 0.6s ease both;
+}
+
+.animer-flottement {
+  animation: flottement 4s ease-in-out infinite;
+}
+
+.animer-defilement {
+  animation: defilement 26s linear infinite;
+}
+
+.animer-colis {
+  animation: colis 5s ease-in-out infinite;
+}
+
+.animer-pointilles {
+  background-image: linear-gradient(90deg, #141414 55%, transparent 0);
+  background-size: 28px 3px;
+  background-repeat: repeat-x;
+  animation: pointilles 0.9s linear infinite;
+}
+
+/*
+  Respect des préférences d'accessibilité : certaines personnes règlent leur
+  appareil pour réduire les animations (mal des transports, troubles
+  vestibulaires). On les désactive alors toutes.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .animer-apparition,
+  .animer-flottement,
+  .animer-defilement,
+  .animer-colis,
+  .animer-pointilles {
+    animation: none;
+  }
+}

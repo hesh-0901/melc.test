@@ -1,0 +1,10 @@
+# Fichiers générés — jamais versionnés (réinstallés/reconstruits automatiquement)
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+# Fichiers système / éditeurs
+.DS_Store
+.vscode/*
+!.vscode/extensions.json

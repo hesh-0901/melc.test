@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import './animations.css';
+
+/*
+  Charte visuelle du site vitrine MELC Express.
+
+  Tout est défini ICI et nulle part ailleurs : aucune page n'écrit une couleur
+  en dur. Ces noms deviennent des classes utilisables partout, par exemple
+  `bg-accent`, `text-encre`, `font-titre`.
+*/
+@theme {
+  /* ── Couleur d'accent ──────────────────────────────────────────────────
+     Le site est piloté par UNE seule couleur d'accent : tout le reste en
+     dérive automatiquement (survol, fond teinté…).
+
+     POUR CHANGER LA COULEUR DE TOUT LE SITE : ne modifier que la ligne
+     --color-accent. Palettes proposées (format oklch) :
+       Cobalt     oklch(0.54 0.15 256)   ← actuelle
+       Cuivre     oklch(0.60 0.12 46)
+       Cargo      oklch(0.67 0.16 52)
+       Émeraude   oklch(0.57 0.12 162)
+       Sarcelle   oklch(0.58 0.10 200)
+       Indigo     oklch(0.48 0.15 285)
+       Prune      oklch(0.50 0.14 340)
+       Bordeaux   oklch(0.47 0.15 18)
+       Forêt      oklch(0.46 0.09 150)
+       Ocre       oklch(0.62 0.11 78)
+       Ardoise    oklch(0.46 0.04 240)
+       Bleu nuit  oklch(0.36 0.10 262)
+  */
+  --color-accent: oklch(0.54 0.15 256);
+  /* Variantes dérivées — ne pas modifier, elles se recalculent seules. */
+  --color-accent-fonce: color-mix(in oklch, var(--color-accent) 78%, #000); /* survols, texte fort */
+  --color-accent-tint: color-mix(in oklch, var(--color-accent) 13%, #fff); /* fonds doux teintés (badges, onglet actif) */
+  --color-on-accent: #ffffff; /* texte posé sur l'accent */
+
+  /* ── Couleurs des illustrations ────────────────────────────────────────
+     Les dessins ne sont PAS monochromes : en plus du bleu d'accent, ils
+     portent des touches chaudes (ambre, corail) et du vert, pour un rendu
+     vivant et non « froid ». */
+  --color-ill-amber: oklch(0.75 0.15 62);
+  --color-ill-green: oklch(0.66 0.13 156);
+  --color-ill-coral: oklch(0.68 0.16 25);
+
+  /* ── Textes ── */
+  --color-encre: #17171a; /* titres, texte principal */
+  --color-noir: #141416; /* boutons pleins, fonds sombres */
+  --color-gris: #4b4b50; /* liens de navigation au repos */
+  --color-gris-doux: #5b5b60; /* paragraphes secondaires */
+  --color-gris-clair: #9a9a9f; /* mentions, intitulés de colonnes */
+
+  /* ── Fonds ── */
+  --color-fond: #ffffff; /* fond général des pages (blanc net) */
+  --color-fond-doux: #fbfbfa; /* cartes et zones neutres */
+  --color-creme: #e8e8ea; /* texte clair sur fond sombre */
+  --color-bordure-sombre: #323641; /* filet du pied de page */
+  --color-texte-sombre: #8f8f95; /* texte discret sur fond sombre */
+
+  /* ── Polices ── */
+  --font-titre: 'Bricolage Grotesque', sans-serif;
+  --font-texte: 'Hanken Grotesk', system-ui, sans-serif;
+}
+
+/*
+  Teinte des illustrations — MULTICOLORE.
+
+  Chaque ancien niveau de gris devient une couleur :
+   • les formes principales prennent le BLEU d'accent (structure) ;
+   • les détails prennent l'AMBRE et le CORAIL (touches chaudes) ;
+   • les grandes zones claires deviennent un crème doux, pas un gris froid.
+
+  Tout dérive des couleurs définies plus haut : change l'accent, les
+  illustrations suivent.
+*/
+:root {
+  --illu-1: var(--color-accent-fonce); /* structure sombre (bleu profond) */
+  --illu-2: var(--color-accent); /* structure principale (bleu) */
+  --illu-3: var(--color-ill-amber); /* détails chauds (ambre) */
+  --illu-4: var(--color-ill-coral); /* touches (corail) */
+  --illu-5: #e9e4d8; /* surfaces claires (crème) */
+  --illu-6: #f1ede4; /* fond clair */
+  --illu-7: #f7f4ec; /* presque blanc chaud */
+}
+
+body {
+  margin: 0;
+  background: var(--color-fond);
+  font-family: var(--font-texte);
+  color: var(--color-encre);
+  -webkit-font-smoothing: antialiased;
+}

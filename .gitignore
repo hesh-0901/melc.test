@@ -1,0 +1,48 @@
+# Documents de conception et de prompt : gardés en local, jamais publiés.
+# Le dépôt ne contient que le code de l'application.
+MELC_Prompt_Master.md
+Prompt de logiciel MELC Express*/
+*.dc.html
+
+# Dépendances (réinstallées par npm/composer, jamais versionnées)
+node_modules/
+vendor/
+
+# Dossiers natifs générés à la compilation (voir mobile/.gitignore)
+mobile/android/
+mobile/ios/
+mobile/.expo/
+
+# Fichiers de configuration locale contenant des secrets
+.env
+.env.local
+*.env.local
+
+# Clés de signature — ne doivent JAMAIS partir sur GitHub
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Clés SSH, même publiques : elles identifient une machine précise et n'ont
+# aucune raison de voyager avec le code.
+id_*.pub
+id_rsa
+id_ed25519
+
+# Correspondance et documents fournis par des tiers : gardés en local, comme
+# les documents de conception plus haut.
+hetzner-verification*.txt
+MELC_SERVICE_*.pdf
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Journaux
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*

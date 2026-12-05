@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+/*
+ * La couleur d'action du back-office : boutons pleins, choix sélectionné,
+ * onglet actif, bulle envoyée, bordure d'un champ qui a le focus. Le même
+ * bleu roi que l'application du livreur (mobile/src/theme.ts) — les deux
+ * outils doivent se ressembler. Tout ce qui est « cliquable et important »
+ * porte cette couleur, et rien d'autre ne la porte.
+ *
+ * Déclarée ici, elle devient une classe Tailwind comme les autres :
+ * `bg-primaire`, `hover:bg-primaire-fonce`, `border-primaire`, etc.
+ */
+@theme {
+  --color-primaire: #2563eb;
+  --color-primaire-fonce: #1d4ed8; /* survol des boutons */
+  --color-primaire-doux: #e8effc;  /* fond d'un bloc lié à l'action */
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Scrollbar fine et discrète */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
