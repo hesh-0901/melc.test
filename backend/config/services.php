@@ -10,13 +10,17 @@ return [
     | This file is for storing the credentials for third party services such
     | as Mailgun, Postmark, AWS and more. This file provides the de facto
     | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | a conventional place to locate the various service credentials.
     |
     */
 
-    // Calcul des trajets livreur → client (voir ItineraireController).
-    // Clé gratuite à créer sur https://openrouteservice.org — elle ne quitte
-    // jamais le serveur.
+    // Firebase Authentication : validation des identifiants du back-office.
+    'firebase' => [
+        'web_api_key' => env('FIREBASE_WEB_API_KEY'),
+        'super_admin_email' => env('FIREBASE_SUPER_ADMIN_EMAIL'),
+        'super_admin_name' => env('FIREBASE_SUPER_ADMIN_NAME', 'Super Administrateur'),
+    ],
+
     'openrouteservice' => [
         'cle' => env('OPENROUTESERVICE_CLE'),
     ],

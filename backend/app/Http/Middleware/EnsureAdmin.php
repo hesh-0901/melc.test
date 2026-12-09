@@ -11,7 +11,7 @@ class EnsureAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->role !== Role::ADMIN) {
+        if (! in_array($request->user()?->role, [Role::ADMIN, Role::SUPER_ADMIN], true)) {
             abort(403, 'Accès réservé aux administrateurs.');
         }
 
