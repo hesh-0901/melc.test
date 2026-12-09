@@ -12,8 +12,8 @@ const NAV_ITEMS: { label: string; icon: React.ComponentType<{ size?: number; cla
   // Assigner une livraison est le travail quotidien d'un agent, pas d'un admin.
   { label: 'Livraisons',      icon: Truck,           page: 'livraisons', adminSeulement: false },
   { label: 'Équipe',          icon: UsersRound,      page: 'equipe',     adminSeulement: true  },
-  { label: 'Rapports',        icon: BarChart2,       page: 'rapports',   adminSeulement: true  },
-  { label: 'Paramètres',      icon: Settings,        page: 'parametres', adminSeulement: true  },
+  { label: 'Rapports',        icon: BarChart2,        page: 'rapports',   adminSeulement: true  },
+  { label: 'Paramètres',      icon: Settings,         page: 'parametres', adminSeulement: true  },
 ];
 
 const PAGE_TITLES: Record<Page, string> = {
@@ -73,7 +73,7 @@ export default function Layout({ page, utilisateur, onNaviguer, onDeconnecte, ch
 
         {/* Navigation */}
         <nav className="flex-1 px-2 py-4 space-y-0.5">
-          {NAV_ITEMS.filter((item) => !item.adminSeulement || utilisateur.role === 'ADMIN').map(({ label, icon: Icon, page: p }) => {
+          {NAV_ITEMS.filter((item) => !item.adminSeulement || ['ADMIN', 'SUPER_ADMIN'].includes(utilisateur.role)).map(({ label, icon: Icon, page: p }) => {
             const actif = page === p;
             return (
               <button
