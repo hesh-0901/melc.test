@@ -1,29 +1,26 @@
 <?php
 
-namespace App\\Http\\Controllers\\Auth;
+namespace App\Http\Controllers\Auth;
 
-use App\\Enums\\Role;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Entreprise;
-use App\\Models\\Utilisateur;
-use Illuminate\\Http\\Client\\ConnectionException;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Enums\Role;
+use App\Http\Controllers\Controller;
+use App\Models\Entreprise;
+use App\Models\Utilisateur;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     /**
-     * Firebase Auth vérifie l'adresse et le mot de passe.
-     *
-     * Sanctum reste temporairement le format de jeton API afin de préserver
-     * les contrôleurs, les relations Eloquent et les canaux Reverb existants.
-     * L'identifiant métier UUID de utilisateurs n'est jamais remplacé par
-     * l'UID Firebase : la correspondance de connexion se fait par e-mail.
+     * Firebase valide les identifiants. Sanctum conserve les jetons API
+     * existants afin de préserver les contrôleurs et les canaux Reverb.
+     * Les UUID métier restent ceux de la base MELC.
      */
     public function login(Request $request): JsonResponse
     {
@@ -38,43 +35,31 @@ class AuthController extends Controller
             abort(503, 'Firebase Authentication n’est pas configuré sur le serveur.');
         }
 
-        try {
-            $firebaseResponse = Http::acceptJson()
-                ->asJson()
-                ->timeout(12)
-                ->post(
-                    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='.$apiKey,
-                    [
-                        'email' => $donnees['email'],
-                        'password' => $donnees['mot_de_passe'],
-                        'returnSecureToken' => true,
-                    ],
-                );
-        } catch (ConnectionException $exception) {
-            report($exception);
-            abort(503, 'Le service Firebase Authentication est temporairement inaccessible.');
-        }
+        $email = mb_strtolower($donnees['email']);
+        $firebaseUser = $this->firebaseSignIn($apiKey, $email, $donnees['mot_de_passe']);
 
-        if (! $firebaseResponse->successful()) {
-            $code = (string) $firebaseResponse->json('error.message', '');
+        if ($firebaseUser === null) {
+            // Migration progressive : un compte métier existant peut créer
+            // son compte Firebase à sa première connexion, après vérification
+            // stricte de son ancien mot de passe bcrypt côté Laravel.
+            $utilisateurLegacy = Utilisateur::where('email', $email)->first();
 
-            if (in_array($code, [
-                'EMAIL_NOT_FOUND',
-                'INVALID_PASSWORD',
-                'INVALID_LOGIN_CREDENTIALS',
-                'USER_DISABLED',
-                'INVALID_EMAIL',
-            ], true)) {
+            if (
+                ! $utilisateurLegacy
+                || ! $utilisateurLegacy->actif
+                || ! Hash::check($donnees['mot_de_passe'], $utilisateurLegacy->mot_de_passe_hash)
+            ) {
                 throw ValidationException::withMessages([
                     'email' => ['Adresse e-mail ou mot de passe incorrect, ou compte désactivé.'],
                 ]);
             }
 
-            report(new \\RuntimeException('Firebase Authentication a répondu avec le code : '.($code ?: $firebaseResponse->status())));
-            abort(503, 'Firebase Authentication n’a pas pu valider la connexion.');
+            $firebaseUser = $this->firebaseCreateOrSignIn(
+                $apiKey,
+                $email,
+                $donnees['mot_de_passe'],
+            );
         }
-
-        $firebaseUser = $firebaseResponse->json();
 
         if (empty($firebaseUser['localId']) || empty($firebaseUser['email'])) {
             abort(503, 'La réponse de Firebase Authentication est incomplète.');
@@ -97,7 +82,7 @@ class AuthController extends Controller
                     $utilisateur = Utilisateur::create([
                         'entreprise_id' => $entreprise->id,
                         'nom' => $firebaseUser['displayName']
-                            ?: config('services.firebase.super_admin_name', 'Super Administrateur'),
+                            ?? config('services.firebase.super_admin_name', 'Super Administrateur'),
                         'email' => $email,
                         // Le mot de passe reste exclusivement géré par Firebase.
                         'mot_de_passe_hash' => Str::random(64),
@@ -105,8 +90,8 @@ class AuthController extends Controller
                         'actif' => true,
                     ]);
                 } else {
-                    // Seule l'adresse explicitement autorisée par la configuration
-                    // serveur peut recevoir ce rôle. L'UUID existant est conservé.
+                    // L'adresse explicitement autorisée par la configuration
+                    // serveur est la seule pouvant recevoir ce rôle.
                     $modifications = [];
 
                     if ($utilisateur->role !== Role::SUPER_ADMIN) {
@@ -125,7 +110,6 @@ class AuthController extends Controller
                 return $utilisateur->fresh();
             });
         } else {
-            // Les autres comptes doivent déjà exister dans le référentiel métier.
             $utilisateur = Utilisateur::where('email', $email)->first();
         }
 
@@ -146,6 +130,106 @@ class AuthController extends Controller
                 'entrepriseId' => $utilisateur->entreprise_id,
             ],
         ]);
+    }
+
+    /**
+     * Retourne les données Firebase en cas de succès, null pour des
+     * identifiants non reconnus. Les erreurs de service restent des 503.
+     */
+    private function firebaseSignIn(string $apiKey, string $email, string $password): ?array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->asJson()
+                ->timeout(12)
+                ->post(
+                    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='.$apiKey,
+                    [
+                        'email' => $email,
+                        'password' => $password,
+                        'returnSecureToken' => true,
+                    ],
+                );
+        } catch (ConnectionException $exception) {
+            report($exception);
+            abort(503, 'Le service Firebase Authentication est temporairement inaccessible.');
+        }
+
+        if ($response->successful()) {
+            return $response->json();
+        }
+
+        $code = (string) $response->json('error.message', '');
+
+        if (in_array($code, [
+            'EMAIL_NOT_FOUND',
+            'INVALID_PASSWORD',
+            'INVALID_LOGIN_CREDENTIALS',
+            'INVALID_EMAIL',
+        ], true)) {
+            return null;
+        }
+
+        if ($code === 'USER_DISABLED') {
+            throw ValidationException::withMessages([
+                'email' => ['Ce compte Firebase est désactivé. Contactez un administrateur.'],
+            ]);
+        }
+
+        report(new \RuntimeException(
+            'Firebase Authentication a répondu avec le code : '.($code ?: $response->status())
+        ));
+
+        abort(503, 'Firebase Authentication n’a pas pu valider la connexion.');
+    }
+
+    /**
+     * Crée le compte Firebase seulement après validation de l'ancien hash SQL.
+     * Si le compte existe déjà (création concurrente ou compte préprovisionné),
+     * retente une connexion normale pour ne jamais contourner son mot de passe.
+     */
+    private function firebaseCreateOrSignIn(string $apiKey, string $email, string $password): array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->asJson()
+                ->timeout(12)
+                ->post(
+                    'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='.$apiKey,
+                    [
+                        'email' => $email,
+                        'password' => $password,
+                        'returnSecureToken' => true,
+                    ],
+                );
+        } catch (ConnectionException $exception) {
+            report($exception);
+            abort(503, 'Le service Firebase Authentication est temporairement inaccessible.');
+        }
+
+        if ($response->successful()) {
+            return $response->json();
+        }
+
+        $code = (string) $response->json('error.message', '');
+
+        if ($code === 'EMAIL_EXISTS') {
+            $firebaseUser = $this->firebaseSignIn($apiKey, $email, $password);
+
+            if ($firebaseUser !== null) {
+                return $firebaseUser;
+            }
+
+            throw ValidationException::withMessages([
+                'email' => ['Adresse e-mail ou mot de passe incorrect.'],
+            ]);
+        }
+
+        report(new \RuntimeException(
+            'La création du compte Firebase a échoué : '.($code ?: $response->status())
+        ));
+
+        abort(503, 'Le compte Firebase n’a pas pu être initialisé.');
     }
 
     public function logout(Request $request): JsonResponse
